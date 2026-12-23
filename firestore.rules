@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function ownsExisting() { return signedIn() && resource.data.ownerId == request.auth.uid; }
+    function createsOwned() { return signedIn() && request.resource.data.ownerId == request.auth.uid; }
+
+    match /users/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['displayName','email','emailLower','createdAt'])
+        && request.resource.data.email == request.auth.token.email;
+      allow update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']);
+      allow delete: if false;
+    }
+
+    match /agents/{agentId} {
+      allow read, delete: if ownsExisting();
+      allow create: if createsOwned()
+        && request.resource.data.keys().hasOnly(['ownerId','name','characterType','personality','expertise','objective','createdAt']);
+      allow update: if ownsExisting() && request.resource.data.ownerId == resource.data.ownerId;
+    }
+
+    match /agentGroups/{groupId} {
+      allow read, delete: if ownsExisting();
+      allow create: if createsOwned()
+        && request.resource.data.keys().hasOnly(['ownerId','name','agentIds','createdAt'])
+        && request.resource.data.agentIds is list
+        && request.resource.data.agentIds.size() >= 2;
+      allow update: if ownsExisting() && request.resource.data.ownerId == resource.data.ownerId;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

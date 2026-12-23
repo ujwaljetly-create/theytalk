@@ -1,0 +1,24 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+*.iml
+.idea/
+.vscode/
+# Local secrets
+.env
+.env.*
+!.env.example
+**/serviceAccountKey.json
+**/*-firebase-adminsdk-*.json
+# FlutterFire generated locally
+lib/firebase_options.dart
+# Platform-specific generated config
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+macos/Runner/GoogleService-Info.plist
