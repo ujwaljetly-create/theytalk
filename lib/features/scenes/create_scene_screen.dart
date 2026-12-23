@@ -268,7 +268,7 @@ class _CreateSceneScreenState extends State<CreateSceneScreen> {
               child: Text(_message!, style: const TextStyle(color: Colors.orangeAccent))),
             NeonButton(label: 'Save scene draft', icon: Icons.save_outlined, onPressed: () => _save(agents), busy: _saving),
             const SizedBox(height: 10),
-            const Text('Starting live AI discussions will be enabled when the conversation engine is connected.',
+            const Text('Save your scene, then tap Start discussion to watch the agents talk.',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: TheyTalkTheme.muted)),
           ]));
         },

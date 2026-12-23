@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../social/social_service.dart';
 import '../../core/neon_widgets.dart';
 import '../scenes/create_scene_screen.dart';
+import '../discussions/discussion_service.dart';
+import '../discussions/discussion_list.dart';
 import '../social/social_widgets.dart';
 
 class GroupDetailScreen extends StatelessWidget {
@@ -42,10 +44,13 @@ class GroupDetailScreen extends StatelessWidget {
               const SizedBox(height: 12),
               NeonButton(label: 'Create scene', icon: Icons.playlist_add,
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CreateSceneScreen(initialGroupId: groupId)))),
-              _OwnerSharing(groupId: groupId, service: s),
             ]
             else const Padding(padding: EdgeInsets.all(12),
-              child: Text('You have read-only access to this group. Live discussions will appear when the engine is connected.')),
+              child: Text('You have read-only access. Watch live discussions or revisit completed conversations.')),
+            const SectionTitle('Group discussions', icon: Icons.forum_outlined),
+            DiscussionList(query: DiscussionService.group(groupId, data['ownerId'].toString()),
+              emptyTitle: 'No discussions yet', emptyDescription: 'When the host starts a scene for this group, it will appear here.'),
+            if (owner) _OwnerSharing(groupId: groupId, service: s),
           ]);
         },
       ),

@@ -4,6 +4,8 @@ import '../../core/neon_widgets.dart';
 import '../../core/theme.dart';
 import 'create_scene_screen.dart';
 import 'scene_draft.dart';
+import '../discussions/discussion_service.dart';
+import '../discussions/discussion_room_screen.dart';
 
 class DraftRoomScreen extends StatefulWidget {
   const DraftRoomScreen({super.key, required this.draftId});
@@ -14,6 +16,18 @@ class DraftRoomScreen extends StatefulWidget {
 class _DraftRoomScreenState extends State<DraftRoomScreen> {
   int _tab = 0;
   bool _deleting = false;
+  bool _starting = false;
+  late final String _requestId = DiscussionService.newRequestId();
+  Future<void> _start() async {
+    if (_starting || _deleting) return;
+    setState(() => _starting = true);
+    try {
+      final id = await DiscussionService.start(widget.draftId, _requestId);
+      if (mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => DiscussionRoomScreen(discussionId: id)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(DiscussionService.error(e))));
+    } finally { if (mounted) setState(() => _starting = false); }
+  }
   Future<void> _delete() async {
     if (_deleting) return;
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
@@ -53,7 +67,7 @@ class _DraftRoomScreenState extends State<DraftRoomScreen> {
           ])),
           const SizedBox(height: 10),
           const EmptyPanel(icon: Icons.schedule, title: 'Discussion not started',
-            description: 'Agent turns and discussion events will be listed here once the engine is connected.'),
+            description: 'Start a discussion to see its events in the live room.'),
         ]);
       case 2:
         return const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -70,7 +84,7 @@ class _DraftRoomScreenState extends State<DraftRoomScreen> {
             Row(children: [Icon(Icons.auto_awesome, color: TheyTalkTheme.purple), SizedBox(width: 8),
               Expanded(child: Text('AI-generated summary', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)))]),
             SizedBox(height: 12),
-            Text('Available after the discussion has completed.', style: TextStyle(color: TheyTalkTheme.muted)),
+            Text('Start this scene and open the live discussion room. Summaries are generated there after the discussion ends.', style: TextStyle(color: TheyTalkTheme.muted)),
           ])),
           const SizedBox(height: 12),
           const EmptyPanel(icon: Icons.check_circle_outline, title: 'Key takeaways',
@@ -85,11 +99,11 @@ class _DraftRoomScreenState extends State<DraftRoomScreen> {
             description: 'This scene is a saved draft. No AI messages have been generated.'),
           const SizedBox(height: 14),
           NeonButton(label: 'Edit scene', icon: Icons.edit_outlined,
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CreateSceneScreen(draft: draft)))),
+            onPressed: _starting ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => CreateSceneScreen(draft: draft)))),
           const SizedBox(height: 12),
-          const NeonButton(label: 'Start discussion', icon: Icons.play_arrow_rounded, onPressed: null),
+          NeonButton(label: 'Start discussion', icon: Icons.play_arrow_rounded, busy: _starting, onPressed: _deleting ? null : _start),
           const Padding(padding: EdgeInsets.only(top: 8), child: Text(
-            'The conversation engine is not connected yet.', textAlign: TextAlign.center,
+            'Agents will take turns automatically. AI usage is billed to the server account.', textAlign: TextAlign.center,
             style: TextStyle(color: TheyTalkTheme.muted, fontSize: 12))),
         ]);
     }
@@ -99,7 +113,7 @@ class _DraftRoomScreenState extends State<DraftRoomScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Row(children: [TheyTalkLogo(size: 34), SizedBox(width: 7), Text('TheyTalk')]),
       actions: [
-        IconButton(onPressed: _deleting ? null : _delete, tooltip: 'Delete draft', icon: const Icon(Icons.delete_outline)),
+        IconButton(onPressed: _deleting || _starting ? null : _delete, tooltip: 'Delete draft', icon: const Icon(Icons.delete_outline)),
       ]),
     body: StudioWidth(child: StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
       stream: SceneDraft.collection.doc(widget.draftId).snapshots(),

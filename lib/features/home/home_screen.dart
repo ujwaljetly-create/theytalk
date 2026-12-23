@@ -7,6 +7,7 @@ import '../agents/agents_screen.dart';
 import '../groups/groups_screen.dart';
 import '../scenes/create_scene_screen.dart';
 import '../scenes/library_screen.dart';
+import '../discussions/discussion_list.dart';
 import '../social/friends_screen.dart';
 import '../social/inbox_screen.dart';
 
@@ -156,11 +157,12 @@ class _Dashboard extends StatelessWidget {
         Expanded(child: _QuickAction(icon: Icons.video_library_outlined, color: TheyTalkTheme.purple,
           title: 'Library', subtitle: 'Revisit saved scenes', onTap: onLibrary)),
       ]),
+      SectionTitle('Live now', icon: Icons.sensors, action: 'See all', onAction: onLibrary),
+      const DiscussionList(activeOnly: true, limit: 3),
       SectionTitle('Recent scenes', icon: Icons.history, action: 'See all', onAction: onLibrary),
       DraftList(limit: 3, onCreate: onCreate),
-      const SectionTitle('Live now', icon: Icons.sensors),
-      const EmptyPanel(icon: Icons.sensors, title: 'No live discussions',
-        description: 'Live AI discussions will appear when the conversation engine is connected.'),
+      SectionTitle('Completed discussions', icon: Icons.play_circle_outline, action: 'See all', onAction: onLibrary),
+      const DiscussionList(activeOnly: false, limit: 3),
     ],
   ));
 }

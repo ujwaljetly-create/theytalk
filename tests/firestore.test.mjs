@@ -118,3 +118,47 @@ test('scene drafts are private and cannot be marked live by a client', async () 
   await assertFails(deleteDoc(draft(bob)));
   await assertSucceeds(deleteDoc(draft(alice)));
 });
+
+
+test('discussion transcripts and summaries are server-owned and accepted viewers have read access', async () => {
+  await env.clearFirestore();
+  const alice=env.authenticatedContext('alice').firestore();
+  const bob=env.authenticatedContext('bob').firestore();
+  const eve=env.authenticatedContext('eve').firestore();
+  const session=(db)=>doc(db,'discussions','s1');
+  const message=(db)=>doc(db,'discussions','s1','messages','0000');
+  const notice=(db)=>doc(db,'discussionNotices','s1_bob');
+  await env.withSecurityRulesDisabled(async context=>{
+    const d=context.firestore();
+    await setDoc(doc(d,'agentGroups','group1'),{ownerId:'alice',name:'Group',agentIds:['a','b']});
+    await setDoc(doc(d,'groupInvitations','group1_bob'),{senderId:'alice',receiverId:'bob',groupId:'group1',status:'accepted'});
+    await setDoc(session(d),{ownerId:'alice',groupId:'group1',status:'live',title:'A discussion',messageCount:1});
+    await setDoc(message(d),{sequence:0,text:'A response',speakerName:'Agent A'});
+    await setDoc(notice(d),{userId:'bob',ownerId:'alice',groupId:'group1',discussionId:'s1',title:'A discussion',type:'discussion_started',isRead:false});
+    await setDoc(doc(d,'discussionEngine','s1'),{cast:[{objective:'Private objective'}]});
+    await setDoc(doc(d,'discussionJobs','s1_0'),{discussionId:'s1',sequence:0});
+  });
+  await assertSucceeds(getDoc(session(alice)));
+  await assertSucceeds(getDoc(session(bob)));
+  await assertFails(getDoc(session(eve)));
+  await assertSucceeds(getDocs(query(collection(alice,'discussions'),where('ownerId','==','alice'))));
+  await assertSucceeds(getDocs(query(collection(bob,'discussions'),where('groupId','==','group1'),where('ownerId','==','alice'))));
+  await assertFails(getDocs(collection(bob,'discussions')));
+  await assertSucceeds(getDoc(message(bob)));
+  await assertSucceeds(getDocs(collection(bob,'discussions','s1','messages')));
+  await assertFails(getDoc(message(eve)));
+  await assertFails(updateDoc(session(alice),{status:'completed'}));
+  await assertFails(updateDoc(session(bob),{summary:'Forged'}));
+  await assertFails(setDoc(doc(alice,'discussions','fake'),{ownerId:'alice',status:'live'}));
+  await assertFails(updateDoc(message(alice),{text:'Forged'}));
+  await assertFails(getDoc(doc(alice,'discussionEngine','s1')));
+  await assertFails(setDoc(doc(alice,'discussionJobs','fake'),{discussionId:'s1',sequence:1}));
+  await assertSucceeds(getDocs(query(collection(bob,'discussionNotices'),where('userId','==','bob'))));
+  await assertFails(getDoc(notice(eve)));
+  await assertFails(updateDoc(notice(bob),{title:'Forged'}));
+  await assertSucceeds(updateDoc(notice(bob),{isRead:true}));
+  await assertFails(setDoc(doc(alice,'discussionNotices','fake'),{userId:'bob',isRead:false}));
+  await assertSucceeds(deleteDoc(doc(alice,'groupInvitations','group1_bob')));
+  await assertFails(getDoc(session(bob)));
+  await assertFails(getDoc(message(bob)));
+});

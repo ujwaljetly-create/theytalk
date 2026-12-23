@@ -82,3 +82,57 @@ Hero art and four fictional agent portrait presets are embedded as compressed im
 Home, My Agents, Create Scene, Groups, Library, Friends, Notifications and Profile share the new dark cyan/purple theme. Use the profile icon or Invite Friends shortcut to reach Friends. Open an owned group to manage invitations or create a scene with that cast.
 
 Scene drafts are private Firestore documents in sceneDrafts. Select 2–8 agents, a title/topic, 1–60 minutes and a discussion mode. Save, edit, reopen and delete drafts from Library. Choosing an existing group shows its real invitation status; invitations still require acceptance. Drafts are not shared discussions and do not generate messages, start timers, send push notifications or produce summaries. The room tabs show the actual saved scene, draft timeline and honest empty transcript/summary states while the engine is pending.
+
+
+## Release 3 — Live AI discussions (Firebase Functions)
+
+The server is implemented in Node.js 22 Firebase Functions gen 2 rather than requiring a separate Python hosting service. It uses OpenAI Responses API via Secret Manager. The default model is gpt-6-luna and can be changed via the Firebase parameter THEYTALK_OPENAI_MODEL (use a Responses model that supports reasoning effort none). Never paste an API key into Flutter code or Git.
+
+### First-time deployment (from project root)
+
+1. Ensure the Firebase project is on Blaze (pay-as-you-go), Firebase CLI is current, and Node.js 22 is installed.
+2. Pull the release, then install the Flutter Functions SDK and backend dependencies:
+
+    flutter pub add cloud_functions
+    npm install --prefix functions
+
+3. Set the OpenAI API key in Firebase Secret Manager. Paste the actual key only into the CLI's private prompt:
+
+    firebase functions:secrets:set OPENAI_API_KEY --project theytalk-d492a
+
+4. Deploy the functions and updated rules:
+
+    firebase deploy --only functions,firestore:rules --project theytalk-d492a
+
+If the CLI prompts for THEYTALK_OPENAI_MODEL, accept gpt-6-luna unless your API account requires a compatible alternate model. The callable functions and Flutter use us-central1; the Firestore worker uses the CLI's event-source location selection. Do not change the callable region without also changing the Flutter callable region. The first deployment may require enabling Google Cloud APIs, accepting IAM setup prompts, and waiting for initial Eventarc propagation.
+
+5. Run Flutter on an updated app build:
+
+    flutter pub get
+    flutter run
+
+If the existing locally generated firebase.json contains FlutterFire metadata, preserve that metadata as well as the functions and firestore sections from this repository. Do not run firebase init and overwrite custom files.
+
+### Test the discussion
+
+- Verify your email (Profile > Refresh status; reopen the app if needed).
+- Create two agents with distinct roles. Create a scene, select the agents, enter a topic and set duration to 1 minute using Custom.
+- Optionally select an owned group and invite a friend who accepts before starting.
+- Save the draft and choose Start discussion. The room should show STARTING, then LIVE, and actual independently generated AI responses in order.
+- Return to Home or Library, even close your app; the Firestore worker continues on the server. Open the session again to watch.
+- Choose End discussion to stop; a model request already in flight may finish processing but its result cannot be committed after the stop.
+- An accepted friend can use the in-app bell or Groups > Invited groups > Group discussions to watch or read later. They cannot start or stop your sessions.
+- After the session ends, tap Summary > Summarise conversation. Both host and accepted viewers can view the shared result and copy it.
+
+The first beta has one active session per creator, 5 starts per account/UTC day, 20 starts and 600 reserved turns per project/UTC day, 2–8 characters, a 1–60 minute duration, up to 60 turns per discussion, and short messages. Pacing adapts to duration; the service stops at the deadline or cap, and provider failures end the session with a safe error. A failed or stopped session remains in history. The global cap is a development safeguard, not a hard monetary spending limit. Review Firebase billing and OpenAI usage/budgets. An OpenAI API account and available API credits/model access are required separately from ChatGPT. The engine is text-only with round-robin speaker selection; discussion styles guide prompts. It supplies the last 16 turns each time. No device push, pause/resume or token-by-token stream yet; completed messages stream individually via Firestore. The notification inbox stores a notice when a group session is queued (up to 100 accepted viewers).
+
+### Local tests
+
+    npm --prefix functions test
+    npm install --prefix tests
+    firebase emulators:exec --only firestore --project demo-theytalk "npm --prefix tests test"
+
+The engine tests mock the provider (no billable requests), and security tests use the demo Firestore emulator. To inspect deployed function errors:
+
+    firebase functions:log --only runDiscussionTurn --project theytalk-d492a
+

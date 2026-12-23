@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import 'create_scene_screen.dart';
 import 'draft_room_screen.dart';
 import 'scene_draft.dart';
+import '../discussions/discussion_list.dart';
 
 class DraftCard extends StatelessWidget {
   const DraftCard({super.key, required this.draft});
@@ -58,13 +59,14 @@ class LibraryScreen extends StatelessWidget {
     return Scaffold(appBar: AppBar(title: const Text('Library')),
       body: StudioWidth(child: ListView(padding: const EdgeInsets.fromLTRB(16, 5, 16, 26), children: [
         const Text('Your discussions', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 5), const Text('Revisit saved scenes and, once available, completed conversations.',
+        const SizedBox(height: 5), const Text('Revisit saved scenes, ongoing conversations and finished discussions.',
           style: TextStyle(color: TheyTalkTheme.muted)),
+        const SectionTitle('Live now', icon: Icons.sensors),
+        const DiscussionList(activeOnly: true),
         const SectionTitle('Scene drafts', icon: Icons.edit_note),
         DraftList(onCreate: create),
         const SectionTitle('Completed discussions', icon: Icons.play_circle_outline),
-        const EmptyPanel(icon: Icons.history, title: 'No completed discussions',
-          description: 'Finished AI conversations and summaries will appear here when the engine is connected.'),
+        const DiscussionList(activeOnly: false),
       ])),
     );
   }
