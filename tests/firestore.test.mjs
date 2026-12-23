@@ -88,3 +88,33 @@ test('friend and group invitation authorization, privacy and revocation', async 
   await assertSucceeds(deleteDoc(request(bob)));
   await assertFails(updateDoc(invite(bob), reply('accepted')));
 });
+
+
+test('scene drafts are private and cannot be marked live by a client', async () => {
+  await env.clearFirestore();
+  const alice = env.authenticatedContext('alice').firestore();
+  const bob = env.authenticatedContext('bob').firestore();
+  const draft = (db, id = 'one') => doc(db, 'sceneDrafts', id);
+  const payload = {
+    ownerId: 'alice', title: 'Future of work', topic: 'How will AI change jobs?',
+    groupId: '', agentIds: ['agent1','agent2'], agentNames: ['Nova','Mira'],
+    agentRoles: ['Scientist','Economist'], portraits: [0,1],
+    durationMinutes: 30, mode: 'Structured debate', status: 'draft',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  };
+  await assertFails(setDoc(draft(bob), payload));
+  await assertFails(setDoc(draft(alice,'invalid'), {...payload, durationMinutes: 61}));
+  await assertFails(setDoc(draft(alice,'duplicate'), {...payload, agentIds:['agent1','agent1']}));
+  await assertFails(setDoc(draft(alice,'live'), {...payload, status:'live'}));
+  await assertSucceeds(setDoc(draft(alice), payload));
+  await assertSucceeds(getDoc(draft(alice)));
+  await assertFails(getDoc(draft(bob)));
+  await assertFails(getDocs(collection(alice,'sceneDrafts')));
+  await assertSucceeds(getDocs(query(collection(alice,'sceneDrafts'),where('ownerId','==','alice'))));
+  await assertFails(updateDoc(draft(bob), { title: 'Tampered', updatedAt:serverTimestamp() }));
+  await assertFails(updateDoc(draft(alice), { status: 'live', updatedAt:serverTimestamp() }));
+  await assertFails(updateDoc(draft(alice), { ownerId: 'bob', updatedAt:serverTimestamp() }));
+  await assertSucceeds(updateDoc(draft(alice), { title: 'New title', updatedAt:serverTimestamp() }));
+  await assertFails(deleteDoc(draft(bob)));
+  await assertSucceeds(deleteDoc(draft(alice)));
+});

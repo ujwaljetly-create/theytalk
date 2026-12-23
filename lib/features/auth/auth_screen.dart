@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:theytalk/core/theme.dart';
+import '../../core/neon_widgets.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -78,7 +79,7 @@ class _AuthScreenState extends State<AuthScreen> {
       child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440),
         child: Form(key: _form, child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Icon(Icons.forum_rounded, size: 72, color: TheyTalkTheme.purple),
+            const Center(child: TheyTalkLogo(size: 84)),
             const SizedBox(height: 20),
             const Text('TheyTalk', textAlign: TextAlign.center,
               style: TextStyle(fontSize: 42, fontWeight: FontWeight.w800)),
@@ -105,9 +106,8 @@ class _AuthScreenState extends State<AuthScreen> {
             if (_error != null) Padding(padding: const EdgeInsets.only(top: 14),
               child: Text(_error!, style: const TextStyle(color: Colors.redAccent))),
             const SizedBox(height: 24),
-            FilledButton(onPressed: _busy ? null : _submit,
-              child: Padding(padding: const EdgeInsets.all(12),
-                child: Text(_busy ? 'Please wait…' : (_register ? 'Create account' : 'Sign in')))),
+            NeonButton(label: _register ? 'Create account' : 'Sign in', icon: Icons.arrow_forward_rounded,
+              busy: _busy, onPressed: _submit),
             if (!_register) TextButton(onPressed: _resetPassword,
               child: const Text('Forgot password?')),
             TextButton(onPressed: _busy ? null : () => setState(() {

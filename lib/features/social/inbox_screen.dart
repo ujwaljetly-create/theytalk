@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'social_service.dart';
+import '../../core/neon_widgets.dart';
 import 'social_widgets.dart';
 
 class InboxButton extends StatelessWidget {
@@ -52,14 +53,14 @@ class InboxScreen extends StatelessWidget {
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: StudioWidth(child: ListView(padding: const EdgeInsets.all(16), children: [
         socialHeading('Group invitations'),
         SocialList(query: s.incomingInvites, empty: 'No group invitations yet.',
           builder: (d) => notification(d,true)),
         socialHeading('Friend requests'),
         SocialList(query: s.incomingFriends, empty: 'No friend requests yet.',
           builder: (d) => notification(d,false)),
-      ]),
+      ])),
     );
   }
 }

@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'social_service.dart';
+import '../../core/neon_widgets.dart';
+import '../../core/theme.dart';
 import 'social_widgets.dart';
 import 'inbox_screen.dart';
 
@@ -40,14 +42,18 @@ class FriendsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Friends'), actions: [
         InboxButton(),
       ]),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 30), children: [
+      body: StudioWidth(child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 30), children: [
+        const Text('Your people', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 5),
+        const Text('Connect, share groups and watch together.', style: TextStyle(color: TheyTalkTheme.muted)),
+        const SizedBox(height: 16),
         StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
           stream: s.profiles.doc(s.uid).snapshots(),
           builder: (context, snapshot) {
             if (snapshot.hasError) return const Text('Could not load your friend code.');
             if (!snapshot.hasData) return const LinearProgressIndicator();
             final enabled = snapshot.data!.exists;
-            return Card(child: Padding(padding: const EdgeInsets.all(18),
+            return NeonPanel(accent: true, padding: const EdgeInsets.all(18),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Text('Your friend code', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
@@ -68,14 +74,14 @@ class FriendsScreen extends StatelessWidget {
                     icon: const Icon(Icons.person_add_alt_1), label: const Text('Add friend')),
                 ],
               ]),
-            ));
+            );
           },
         ),
         socialHeading('Received connections'),
         SocialList(query: s.incomingFriends, empty: 'No incoming requests or friends yet.', builder: requestTile),
         socialHeading('Sent connections'),
         SocialList(query: s.outgoingFriends, empty: 'No sent requests or friends yet.', builder: requestTile),
-      ]),
+      ])),
     );
   }
 }

@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../social/social_service.dart';
+import '../../core/neon_widgets.dart';
+import '../../core/theme.dart';
 import '../social/social_widgets.dart';
 import '../social/inbox_screen.dart';
 import 'group_detail_screen.dart';
@@ -16,10 +18,12 @@ class GroupsScreen extends StatelessWidget {
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Agent groups'), actions: const [InboxButton()]),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showDialog(context: context, builder: (_) => const _CreateGroupDialog()),
-        icon: const Icon(Icons.add), label: const Text('New group')),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16,8,16,100), children: [
+      body: StudioWidth(child: ListView(padding: const EdgeInsets.fromLTRB(16,8,16,28), children: [
+        const Text('Your circles', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 5),
+        const Text('Create a cast of agents and invite friends to watch.', style: TextStyle(color: TheyTalkTheme.muted)),
+        const SizedBox(height: 16),
+        NeonButton(label: 'New group', icon: Icons.add, onPressed: () => showDialog(context: context, builder: (_) => const _CreateGroupDialog())),
         socialHeading('Created by you'),
         SocialList(
           query: s.db.collection('agentGroups').where('ownerId', isEqualTo: s.uid),
@@ -50,7 +54,7 @@ class GroupsScreen extends StatelessWidget {
             ],
           ),
         ),
-      ]),
+      ])),
     );
   }
 }

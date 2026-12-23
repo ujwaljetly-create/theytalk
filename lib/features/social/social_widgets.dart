@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'social_service.dart';
+import '../../core/theme.dart';
+import '../../core/neon_widgets.dart';
 
 class SocialAction extends StatefulWidget {
   const SocialAction({super.key, required this.label, required this.run,
@@ -93,7 +95,8 @@ class SocialTile extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 10),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ListTile(
-        leading: CircleAvatar(child: Icon(icon)),
+        leading: icon == Icons.person_outline ? InitialAvatar(name: title) :
+          CircleAvatar(backgroundColor: const Color(0xFF26334A), child: Icon(icon, color: TheyTalkTheme.cyan)),
         title: Text(title),
         subtitle: Text(subtitle),
         trailing: onTap != null ? const Icon(Icons.chevron_right) : null,
@@ -110,7 +113,7 @@ class SocialTile extends StatelessWidget {
 
 Widget socialHeading(String title) => Padding(
   padding: const EdgeInsets.only(top: 20, bottom: 8),
-  child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+  child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xFFF3F5FB))),
 );
 
 Future<bool> confirmSocial(BuildContext context, String title, String message) async =>

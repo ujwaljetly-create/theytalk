@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../social/social_service.dart';
+import '../../core/neon_widgets.dart';
+import '../scenes/create_scene_screen.dart';
 import '../social/social_widgets.dart';
 
 class GroupDetailScreen extends StatelessWidget {
@@ -23,7 +25,7 @@ class GroupDetailScreen extends StatelessWidget {
           final names = (data['agentNames'] as List? ?? []).map((e) => e.toString()).toList();
           final count = (data['agentIds'] as List? ?? []).length;
           return ListView(padding: const EdgeInsets.all(18), children: [
-            Card(child: Padding(padding: const EdgeInsets.all(22), child: Column(
+            NeonPanel(accent: true, padding: const EdgeInsets.all(22), child: Column(
               crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(Icons.groups_rounded, size: 40, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(height: 10),
@@ -35,10 +37,15 @@ class GroupDetailScreen extends StatelessWidget {
                     Chip(avatar: const Icon(Icons.smart_toy_outlined, size: 17), label: Text(n))).toList()),
                 ],
               ],
-            ))),
-            if (owner) _OwnerSharing(groupId: groupId, service: s)
+            )),
+            if (owner) ...[
+              const SizedBox(height: 12),
+              NeonButton(label: 'Create scene', icon: Icons.playlist_add,
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CreateSceneScreen(initialGroupId: groupId)))),
+              _OwnerSharing(groupId: groupId, service: s),
+            ]
             else const Padding(padding: EdgeInsets.all(12),
-              child: Text('You have read-only access. The host will be able to start discussions in a future release.')),
+              child: Text('You have read-only access to this group. Live discussions will appear when the engine is connected.')),
           ]);
         },
       ),

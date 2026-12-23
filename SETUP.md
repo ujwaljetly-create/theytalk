@@ -68,3 +68,17 @@ With Java, Node and Firebase CLI installed, run from project root:
     firebase emulators:exec --only firestore --project demo-theytalk "npm --prefix tests test"
 
 The tests use a demo project and do not touch your live Firebase database.
+
+## Neon studio UI release
+
+After pulling main, deploy the updated Firestore rules and run the app.
+
+    firebase deploy --only firestore:rules --project theytalk-d492a
+    flutter pub get
+    flutter run
+
+Hero art and four fictional agent portrait presets are embedded as compressed images in Dart, so no new pubspec assets or dependency changes are needed. Friends and user profiles use initials, not fictional photos.
+
+Home, My Agents, Create Scene, Groups, Library, Friends, Notifications and Profile share the new dark cyan/purple theme. Use the profile icon or Invite Friends shortcut to reach Friends. Open an owned group to manage invitations or create a scene with that cast.
+
+Scene drafts are private Firestore documents in sceneDrafts. Select 2–8 agents, a title/topic, 1–60 minutes and a discussion mode. Save, edit, reopen and delete drafts from Library. Choosing an existing group shows its real invitation status; invitations still require acceptance. Drafts are not shared discussions and do not generate messages, start timers, send push notifications or produce summaries. The room tabs show the actual saved scene, draft timeline and honest empty transcript/summary states while the engine is pending.

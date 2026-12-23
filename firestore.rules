@@ -15,11 +15,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function validPortrait(data) {
+      return !('portrait' in data) || (data.portrait is int && data.portrait >= 0 && data.portrait <= 3);
+    }
     match /agents/{agentId} {
       allow read, delete: if ownsExisting();
       allow create: if createsOwned()
-        && request.resource.data.keys().hasOnly(['ownerId','name','characterType','personality','expertise','objective','createdAt']);
-      allow update: if ownsExisting() && request.resource.data.ownerId == resource.data.ownerId;
+        && request.resource.data.keys().hasOnly(['ownerId','name','characterType','personality','expertise','objective','createdAt','portrait'])
+        && validPortrait(request.resource.data);
+      allow update: if ownsExisting() && request.resource.data.ownerId == resource.data.ownerId
+        && validPortrait(request.resource.data);
     }
 
     // A friend code exposes only a self-published display name, not email.
@@ -137,6 +142,36 @@ service cloud.firestore {
            && isFriend(resource.data.friendRequestId, resource.data.senderId, resource.data.receiverId)));
       // Either party may remove the invitation; this immediately revokes viewer access.
       allow delete: if isParty(resource.data);
+    }
+
+
+    // Private, editable discussion drafts. These are not live sessions.
+    // The eventual server-owned discussion collection remains denied to clients.
+    function validDraft(data) {
+      return data.keys().hasAll(['ownerId','title','topic','groupId','agentIds','agentNames','agentRoles','portraits','durationMinutes','mode','status','createdAt','updatedAt'])
+        && data.keys().hasOnly(['ownerId','title','topic','groupId','agentIds','agentNames','agentRoles','portraits','durationMinutes','mode','status','createdAt','updatedAt'])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 100
+        && data.topic is string && data.topic.size() > 0 && data.topic.size() <= 500
+        && data.groupId is string
+        && (data.groupId == '' || (validCode(data.groupId) && groupOwner(data.groupId, data.ownerId)))
+        && data.agentIds is list && data.agentIds.size() >= 2 && data.agentIds.size() <= 8
+        && data.agentIds.toSet().size() == data.agentIds.size()
+        && data.agentNames is list && data.agentNames.size() == data.agentIds.size()
+        && data.agentRoles is list && data.agentRoles.size() == data.agentIds.size()
+        && data.portraits is list && data.portraits.size() == data.agentIds.size()
+        && data.portraits.toSet().hasOnly([0,1,2,3])
+        && data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 60
+        && data.mode in ['Structured debate','Open discussion','Round robin','Roleplay']
+        && data.status == 'draft'
+        && data.createdAt is timestamp && data.updatedAt == request.time;
+    }
+    match /sceneDrafts/{draftId} {
+      allow get, list, delete: if ownsExisting();
+      allow create: if createsOwned() && validDraft(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if ownsExisting() && validDraft(request.resource.data)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt;
     }
 
     match /{document=**} {
