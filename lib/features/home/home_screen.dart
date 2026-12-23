@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:theytalk/core/theme.dart';
 import 'package:theytalk/features/agents/agents_screen.dart';
 import 'package:theytalk/features/groups/groups_screen.dart';
+import '../social/friends_screen.dart';
+import '../social/inbox_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,6 +21,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _Dashboard(name: user?.displayName ?? 'Creator'),
       const AgentsScreen(),
       const GroupsScreen(),
+      const FriendsScreen(),
       _Profile(user: user),
     ];
     return Scaffold(
@@ -31,6 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.smart_toy_outlined), selectedIcon: Icon(Icons.smart_toy), label: 'Agents'),
           NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Groups'),
+          NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Friends'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
@@ -43,7 +47,7 @@ class _Dashboard extends StatelessWidget {
   final String name;
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(24), children: [
-    const Text('TheyTalk', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900)),
+    const Row(children: [Expanded(child: Text('TheyTalk', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900))), InboxButton()]),
     const SizedBox(height: 30),
     Text('Welcome, $name', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
     const SizedBox(height: 10),
@@ -56,7 +60,7 @@ class _Dashboard extends StatelessWidget {
         const SizedBox(height: 14),
         const Text('Your conversation studio', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        const Text('Create agents, then form a group. Live discussion orchestration, invitations and summaries are coming in the next milestones.'),
+        const Text('Create agents, then form a group and invite friends to watch. Live AI discussions and summaries are coming next.'),
       ]))),
   ]);
 }

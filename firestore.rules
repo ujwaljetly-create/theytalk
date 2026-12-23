@@ -22,13 +22,121 @@ service cloud.firestore {
       allow update: if ownsExisting() && request.resource.data.ownerId == resource.data.ownerId;
     }
 
+    // A friend code exposes only a self-published display name, not email.
+    function validCode(code) {
+      return code is string && code.matches('^[a-zA-Z0-9]{1,128}$');
+    }
+    function publicName(uid, name) {
+      return name is string
+        && get(/databases/$(database)/documents/publicProfiles/$(uid)).data.displayName == name;
+    }
+    match /publicProfiles/{uid} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && validCode(uid)
+        && request.resource.data.keys().hasAll(['displayName'])
+        && request.resource.data.keys().hasOnly(['displayName'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 80;
+      allow delete: if false;
+    }
+
+    function isParty(data) {
+      return signedIn() &&
+        (data.senderId == request.auth.uid || data.receiverId == request.auth.uid);
+    }
+    function respondsToPending() {
+      return signedIn()
+        && resource.data.receiverId == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['accepted', 'declined']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.respondedAt == request.time;
+    }
+    function isFriend(requestId, a, b) {
+      let data = get(/databases/$(database)/documents/friendRequests/$(requestId)).data;
+      return data.status == 'accepted' &&
+        ((data.senderId == a && data.receiverId == b) ||
+         (data.senderId == b && data.receiverId == a));
+    }
+    function reverseRequestMissing(data) {
+      let reverseId = data.receiverId + '_' + data.senderId;
+      return !existsAfter(/databases/$(database)/documents/friendRequests/$(reverseId));
+    }
+    match /friendRequests/{requestId} {
+      allow get, list: if isParty(resource.data);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['senderId','receiverId','senderName','receiverName','status','createdAt'])
+        && request.resource.data.keys().hasOnly(['senderId','receiverId','senderName','receiverName','status','createdAt'])
+        && request.resource.data.senderId == request.auth.uid
+        && validCode(request.resource.data.senderId) && validCode(request.resource.data.receiverId)
+        && request.resource.data.receiverId != request.auth.uid
+        && requestId == request.auth.uid + '_' + request.resource.data.receiverId
+        && reverseRequestMissing(request.resource.data)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && publicName(request.auth.uid, request.resource.data.senderName)
+        && publicName(request.resource.data.receiverId, request.resource.data.receiverName);
+      allow update: if respondsToPending();
+      allow delete: if isParty(resource.data);
+    }
+
+    function groupOwner(groupId, ownerId) {
+      return get(/databases/$(database)/documents/agentGroups/$(groupId)).data.ownerId == ownerId;
+    }
+    function acceptedViewer(groupId, ownerId) {
+      let inviteId = groupId + '_' + request.auth.uid;
+      let invite = get(/databases/$(database)/documents/groupInvitations/$(inviteId)).data;
+      return invite.groupId == groupId && invite.senderId == ownerId
+        && invite.receiverId == request.auth.uid && invite.status == 'accepted';
+    }
+    function validGroup(data) {
+      return data.keys().hasAll(['ownerId','name','agentIds','createdAt'])
+        && data.keys().hasOnly(['ownerId','name','agentIds','agentNames','createdAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.agentIds is list && data.agentIds.size() >= 2
+        && (!('agentNames' in data) ||
+          (data.agentNames is list && data.agentNames.size() == data.agentIds.size()));
+    }
+
     match /agentGroups/{groupId} {
-      allow read, delete: if ownsExisting();
-      allow create: if createsOwned()
-        && request.resource.data.keys().hasOnly(['ownerId','name','agentIds','createdAt'])
-        && request.resource.data.agentIds is list
-        && request.resource.data.agentIds.size() >= 2;
-      allow update: if ownsExisting() && request.resource.data.ownerId == resource.data.ownerId;
+      allow list: if ownsExisting();
+      allow get: if signedIn() &&
+        (resource.data.ownerId == request.auth.uid || acceptedViewer(groupId, resource.data.ownerId));
+      allow create: if createsOwned() && validGroup(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if ownsExisting() && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validGroup(request.resource.data);
+      allow delete: if ownsExisting();
+    }
+
+    function validInviteCreate(inviteId, data) {
+      return data.keys().hasAll(['groupId','groupName','senderId','receiverId','senderName','receiverName','friendRequestId','status','createdAt'])
+        && data.keys().hasOnly(['groupId','groupName','senderId','receiverId','senderName','receiverName','friendRequestId','status','createdAt'])
+        && data.senderId == request.auth.uid
+        && validCode(data.senderId) && validCode(data.receiverId)
+        && validCode(data.groupId)
+        && data.receiverId != request.auth.uid
+        && inviteId == data.groupId + '_' + data.receiverId
+        && data.status == 'pending' && data.createdAt == request.time
+        && groupOwner(data.groupId, data.senderId)
+        && get(/databases/$(database)/documents/agentGroups/$(data.groupId)).data.name == data.groupName
+        && data.friendRequestId in [data.senderId + '_' + data.receiverId, data.receiverId + '_' + data.senderId]
+        && isFriend(data.friendRequestId, data.senderId, data.receiverId)
+        && publicName(data.senderId, data.senderName) && publicName(data.receiverId, data.receiverName);
+    }
+    match /groupInvitations/{inviteId} {
+      allow get, list: if isParty(resource.data);
+      allow create: if signedIn() && validInviteCreate(inviteId, request.resource.data);
+      allow update: if respondsToPending()
+        && (request.resource.data.status == 'declined' ||
+          (groupOwner(resource.data.groupId, resource.data.senderId)
+           && isFriend(resource.data.friendRequestId, resource.data.senderId, resource.data.receiverId)));
+      // Either party may remove the invitation; this immediately revokes viewer access.
+      allow delete: if isParty(resource.data);
     }
 
     match /{document=**} {
